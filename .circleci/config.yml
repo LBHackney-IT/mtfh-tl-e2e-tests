@@ -38,6 +38,23 @@ references:
     attach_workspace: &attach_workspace
         attach_workspace:
             at: *workspace_root
+    # A merge to master uses the default pipeline parameters.
+    # MFE pipelines call this project on branch master with external_trigger
+    # and an environment flag, and the weekly device schedule also checks out
+    # master. Job-level branch filters still match those pipelines, so the
+    # approval jobs appear on every trigger unless the workflow itself is gated.
+    terraform_on_merge_to_master: &terraform_on_merge_to_master
+        and:
+            - equal: [ master, << pipeline.git.branch >> ]
+            - equal: [ true, << pipeline.parameters.run_workflow_ci >> ]
+            - equal: [ false, << pipeline.parameters.external_trigger >> ]
+            - equal: [ false, << pipeline.parameters.development_environment >> ]
+            - equal: [ false, << pipeline.parameters.staging_environment >> ]
+            - equal: [ false, << pipeline.parameters.production_environment >> ]
+            - not:
+                or:
+                    - equal: [ schedule, << pipeline.trigger.type >> ]
+                    - equal: [ scheduled_pipeline, << pipeline.trigger.type >> ]
 
 executors:
     docker-python:
@@ -376,6 +393,7 @@ jobs:
             
 workflows:
   deploy-terraform-development:
+    when: *terraform_on_merge_to_master
     jobs:
       - permit-development-terraform-workflow:
           type: approval
@@ -403,6 +421,7 @@ workflows:
                 - permit-development-terraform-deployment
 
   deploy-terraform-staging:
+    when: *terraform_on_merge_to_master
     jobs:
       - permit-staging-terraform-workflow:
           type: approval
@@ -430,6 +449,7 @@ workflows:
                 - permit-staging-terraform-deployment    
 
   deploy-terraform-production:
+    when: *terraform_on_merge_to_master
     jobs:
       - permit-production-terraform-workflow:
           type: approval
