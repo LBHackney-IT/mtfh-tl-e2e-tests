@@ -246,6 +246,9 @@ The tests are configured in `.circleci/config.yml`. Tag filters are passed to Cy
 | `e2e-tests-staging` | External MFE pipeline after dev promotion | staging | Same as development | Tests for the triggering MFE only |
 | `e2e-tests-production` | External MFE pipeline after staging promotion | production | `@Production+-@ignore+-@device` + `home.cy.js` | **Only** `@Production` tests — no MFE or smoke filter |
 | `e2e-tests-devices` | Weekly schedule (Tuesdays, `master` branch) | staging | `-@GoogleLighthouse+-@Accessibility+-@ignore+@device` | Device viewport tests only |
+| `deploy-terraform-development`, `deploy-terraform-staging`, `deploy-terraform-production` | Merge to `master` only | development, staging, production | n/a | Terraform plan, then a manual approval before apply |
+
+Terraform does not run for feature-branch pushes, external MFE triggers, or the weekly device schedule. Those pipelines check out `master` as well, but they set `external_trigger` or are schedule-triggered, so the deploy-terraform workflows stay off and do not wait for approval.
 
 ¹ When the upstream MFE is `common`, `cognito-authentication`, or `root`, the filter is remapped to `@SmokeTest`.
 
